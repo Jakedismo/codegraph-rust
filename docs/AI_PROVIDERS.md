@@ -228,6 +228,9 @@ If you change embedding dimensions/models, ensure your SurrealDB schema supports
 
 ## LLM providers (built-in agentic tools)
 
+For MiniMax, set `CODEGRAPH_LLM_PROVIDER=minimax` (global) or `minimax-cn` (mainland China) and provide `MINIMAX_API_KEY`. Both use MiniMax-M4 by default. Set `CODEGRAPH_LLM_MODEL` to select a different model. The `openai` Cargo feature enables the Chat Completions transport for these providers.
+
+
 The agentic tools run a built-in agent (the Rig backend in `crates/codegraph-mcp-rig`). The built-in agent resolves each LLM setting in three steps: the environment variable (a project `.env` counts), then the key in the config file's `[llm]` section, then a default.
 
 | Setting | Environment variable | `[llm]` key | Default |
@@ -238,7 +241,7 @@ The agentic tools run a built-in agent (the Rig backend in `crates/codegraph-mcp
 | Ollama endpoint | `OLLAMA_API_BASE_URL`, `OLLAMA_API_URL`, `OLLAMA_HOST` | `ollama_url` | `http://localhost:11434` |
 | LM Studio endpoint | `LMSTUDIO_URL`, `CODEGRAPH_LMSTUDIO_URL` | `lmstudio_url` (`/v1` is appended) | `http://localhost:1234/v1` |
 | OpenAI-compatible endpoint | `CODEGRAPH_OPENAI_COMPATIBLE_URL` | `openai_compatible_url` | `http://localhost:1234/v1` |
-| API keys | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`, `OPENAI_COMPATIBLE_API_KEY` | not read | none |
+| API keys | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`, `MINIMAX_API_KEY`, `OPENAI_COMPATIBLE_API_KEY` | not read | none |
 
 Set the model explicitly. Without one the agent requests its provider's built-in default (`gpt-4o` for OpenAI, `claude-sonnet-4-20250514` for Anthropic, `llama3.2` for Ollama, `grok-3-latest` for xAI).
 
@@ -246,7 +249,7 @@ Set the model explicitly. Without one the agent requests its provider's built-in
 
 Check the result with `codegraph config agent-status`.
 
-Valid providers (availability depends on build features): `ollama`, `lmstudio`, `anthropic`, `openai`, `xai`, `openai-compatible`.
+Valid providers (availability depends on build features): `ollama`, `lmstudio`, `anthropic`, `openai`, `xai`, `minimax`, `minimax-cn`, `openai-compatible`.
 
 ### Ollama
 

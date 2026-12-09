@@ -179,8 +179,14 @@ impl RigAgentBuilder {
             #[cfg(feature = "openai")]
             RigProvider::LMStudio => Ok(Box::new(self.build_lmstudio_react()?)),
             #[cfg(feature = "openai")]
+            RigProvider::MiniMax { china } => Ok(Box::new(
+                self.build_openai_compatible_react(RigLLMAdapter::minimax_client(china)?)?,
+            )),
+            #[cfg(feature = "openai")]
             RigProvider::OpenAICompatible { ref base_url } => {
-                Ok(Box::new(self.build_openai_compatible_react(base_url)?))
+                Ok(Box::new(self.build_openai_compatible_react(
+                    RigLLMAdapter::openai_compatible_client(base_url)?,
+                )?))
             }
             #[allow(unreachable_patterns)]
             _ => Err(anyhow!(
@@ -197,6 +203,10 @@ impl RigAgentBuilder {
 
         // The dynamic model supports both candidate tool loops and evaluator completions.
         let model: DynModel<Completion> = match provider {
+            #[cfg(feature = "openai")]
+            RigProvider::MiniMax { china } => RigLLMAdapter::minimax_client(china)?
+                .completion(&model_name)
+                .into(),
             #[cfg(feature = "openai")]
             RigProvider::OpenAI => RigLLMAdapter::openai_client()?
                 .completion(&model_name)
@@ -361,8 +371,10 @@ impl RigAgentBuilder {
     }
 
     #[cfg(feature = "openai")]
-    fn build_openai_compatible_react(self, base_url: &str) -> Result<OpenAIAgent> {
-        let client = RigLLMAdapter::openai_compatible_client(base_url)?;
+    fn build_openai_compatible_react(
+        self,
+        client: rig::providers::openai::OpenAI,
+    ) -> Result<OpenAIAgent> {
         let model = get_model_name();
         let system_prompt = self.system_prompt();
         let max_output_tokens = self.get_max_output_tokens();
