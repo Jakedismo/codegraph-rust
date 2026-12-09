@@ -2025,6 +2025,9 @@ async fn handle_agent_status(json: bool) -> Result<()> {
             Ok(RigProvider::Anthropic) => "anthropic".to_string(),
             Ok(RigProvider::Ollama) => "ollama".to_string(),
             Ok(RigProvider::XAI) => "xai".to_string(),
+            Ok(RigProvider::MiniMax { china }) => {
+                if china { "minimax-cn" } else { "minimax" }.to_string()
+            }
             Ok(RigProvider::LMStudio) => "lmstudio".to_string(),
             Ok(RigProvider::OpenAICompatible { base_url }) => {
                 format!("openai-compatible ({base_url})")

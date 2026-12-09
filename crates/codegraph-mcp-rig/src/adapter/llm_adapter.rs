@@ -47,6 +47,10 @@ impl Sources<'_> {
             return Ok(RigProvider::Ollama);
         }
 
+        if self.first_env(&["MINIMAX_API_KEY"]).is_some() {
+            return Ok(RigProvider::MiniMax { china: false });
+        }
+
         Err(anyhow!(
             "No LLM provider configured. Set CODEGRAPH_LLM_PROVIDER, add [llm] provider to the \
              config file, or provide API keys."
@@ -59,12 +63,14 @@ impl Sources<'_> {
             "anthropic" => Ok(RigProvider::Anthropic),
             "ollama" => Ok(RigProvider::Ollama),
             "xai" => Ok(RigProvider::XAI),
+            "minimax" => Ok(RigProvider::MiniMax { china: false }),
+            "minimax-cn" => Ok(RigProvider::MiniMax { china: true }),
             "lmstudio" => Ok(RigProvider::LMStudio),
             "openai-compatible" => Ok(RigProvider::OpenAICompatible {
                 base_url: self.openai_compatible_url(),
             }),
             _ => Err(anyhow!(
-                "Unknown provider: {}. Supported: openai, anthropic, ollama, xai, lmstudio, openai-compatible",
+                "Unknown provider: {}. Supported: openai, anthropic, ollama, xai, lmstudio, minimax, minimax-cn, openai-compatible",
                 name
             )),
         }
@@ -118,6 +124,7 @@ fn default_model(provider: Option<&RigProvider>) -> String {
         Some(RigProvider::Anthropic) => "claude-sonnet-4-20250514".to_string(),
         Some(RigProvider::Ollama) => "llama3.2".to_string(),
         Some(RigProvider::XAI) => "grok-3-latest".to_string(),
+        Some(RigProvider::MiniMax { .. }) => "MiniMax-M4".to_string(),
         Some(RigProvider::LMStudio) => "default".to_string(),
         Some(RigProvider::OpenAICompatible { .. }) => "default".to_string(),
         None => "gpt-4o".to_string(),
@@ -141,6 +148,10 @@ pub enum RigProvider {
     Ollama,
     /// xAI (Grok) - native rig provider
     XAI,
+    /// MiniMax Chat Completions in the global or mainland China region.
+    MiniMax {
+        china: bool,
+    },
     /// Generic OpenAI-compatible endpoint
     OpenAICompatible {
         base_url: String,
@@ -246,6 +257,25 @@ impl RigLLMAdapter {
             .client())
     }
 
+    #[cfg(feature = "openai")]
+    pub fn minimax_client(china: bool) -> Result<rig::providers::openai::OpenAI> {
+        let api_key = process_env("MINIMAX_API_KEY")
+            .ok_or_else(|| anyhow!("MINIMAX_API_KEY is required for MiniMax"))?;
+        Ok(Self::minimax_config(china, api_key).client())
+    }
+
+    #[cfg(feature = "openai")]
+    fn minimax_config(china: bool, api_key: String) -> rig::providers::openai::OpenAIConfig {
+        let base_url = if china {
+            "https://api.minimaxi.com/v1"
+        } else {
+            "https://api.minimax.io/v1"
+        };
+        rig::providers::openai::OpenAIConfig::new(api_key)
+            .with_base_url(base_url)
+            .with_route(rig::providers::openai::wire::Route::Chat)
+    }
+
     /// Get the detected provider
     pub fn provider() -> Result<RigProvider> {
         RigProvider::from_env()
@@ -270,6 +300,49 @@ impl RigLLMAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "openai")]
+    #[test]
+    fn minimax_sdk_config_selects_the_regional_chat_endpoint() {
+        use rig::providers::openai::wire::Route;
+        for (china, base) in [
+            (false, "https://api.minimax.io/v1"),
+            (true, "https://api.minimaxi.com/v1"),
+        ] {
+            let config = RigLLMAdapter::minimax_config(china, "fixture-key".to_string());
+            assert_eq!(config.base_url, base);
+            assert_eq!(config.route, Some(Route::Chat));
+        }
+    }
+
+    #[test]
+    fn minimax_model_follows_the_regional_provider_and_explicit_override() {
+        for (name, china) in [("minimax", false), ("minimax-cn", true)] {
+            let profile = ExplicitLlmSettings::default();
+            let no_model = |key: &str| (key == "CODEGRAPH_LLM_PROVIDER").then(|| name.to_string());
+            let sources = Sources {
+                env: &no_model,
+                file: &profile,
+            };
+            assert_eq!(sources.provider().unwrap(), RigProvider::MiniMax { china });
+            assert_eq!(sources.model(), "MiniMax-M4");
+            let explicit = |key: &str| {
+                if key == "CODEGRAPH_LLM_MODEL" {
+                    Some("custom-model".to_string())
+                } else {
+                    no_model(key)
+                }
+            };
+            assert_eq!(
+                Sources {
+                    env: &explicit,
+                    file: &profile
+                }
+                .model(),
+                "custom-model"
+            );
+        }
+    }
 
     #[test]
     fn test_provider_from_name() {

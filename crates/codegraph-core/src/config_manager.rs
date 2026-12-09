@@ -132,7 +132,7 @@ pub struct LLMConfig {
     #[serde(default)]
     pub enabled: bool,
 
-    /// LLM provider: "ollama", "lmstudio", "anthropic", "openai", "xai", "openai-compatible"
+    /// LLM provider: "ollama", "lmstudio", "anthropic", "openai", "xai", "minimax", "minimax-cn", "openai-compatible"
     #[serde(default = "default_llm_provider")]
     pub provider: String,
 
