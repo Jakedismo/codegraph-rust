@@ -62,6 +62,16 @@ cargo test --workspace
 | Tier LSP `balanced` | substituir heurísticas | `docs/parity/lsp-tier.md`: CALLS cai para 0,429 | 🤝 recusado; `fast` segue padrão |
 | Clippy estrito `-D warnings` | CI sem diagnostics | ✅ resolvido localmente (2026-12-02): 191 warnings → 0 (`--fix` + 17 correções manuais; rmcp `MaybeSendFuture` exige o formato manual em `list_prompts`, com `#[allow]` documentado). Verificação: `cargo clippy --workspace --all-targets --all-features -- -D warnings` limpo; suíte completa verde | ✅ feito; execução no runner coberta pelo item "CI verde no runner" |
 
+## Fase 6 — ideias do graphify (depois do P0)
+
+Plano: `docs/superpowers/plans/2026-12-13-fase6-ideias-do-graphify.md`.
+
+| Item | Critério de aceite | Evidência | Decisão |
+|---|---|---|---|
+| 6.1 Confiança nas arestas | tier gravado pela forma de resolução (`EXTRACTED`/`INFERRED`/`AMBIGUOUS`) no `INSERT` e no `UPDATE`; `confidence_tier` e `path_confidence` nas ferramentas de travessia; `min_confidence` opcional; `check_p1.py` verde | `write.rs` grava `'EXTRACTED'` fixo; `spring.rs` já marca `INFERRED` e ele se perde | ⏳ primeiro da fase |
+| 6.3 `pr-conflicts` | pares de refs por nível (`node`, `impact`, `flow`, `community`), determinístico, offline; `--gh` opcional só na CLI; ferramenta `get_pr_conflicts` | não existe; `detect_changes` já mapeia linhas → nós | ⏳ segundo |
+| 6.2 Justificativas e ADRs | comentários `WHY:`/`NOTE:`... e ADRs como nós, com redação de segredos; `get_rationale`; desligado por padrão; análises excluem os kinds novos; `check_p1.py` verde ligado e desligado | não existe | ⏳ terceiro; decidir o schema antes (`PLANO.md`, Decisões em aberto, item 5) |
+
 ## Higiene documental e harness
 
 | Item | Critério de aceite | Evidência | Decisão |

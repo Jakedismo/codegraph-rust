@@ -532,6 +532,25 @@ Fica para depois (vários itens foram fechados na P1; ver a seção P1):
   equivalente ao `action.yml` do CRG (ver Próximos passos, item 3; falta cortar o primeiro release).
 - ✅ `README.md` reescrito e `install-codegraph.sh` simplificado (as 3 variantes saíram); os guias legados de `docs/` ganharam aviso e seguem pendentes de reescrita. O renomear do binário/crates foi cancelado (Decisão 2).
 
+
+---
+
+## Fase 6 — Ideias trazidas do graphify (depois do P0)
+
+Plano: `docs/superpowers/plans/2026-12-13-fase6-ideias-do-graphify.md`. Origem: comparação com o
+graphify em 2026-12-13. Três itens, sem LLM e sem rede no caminho MCP:
+
+- ⏳ **6.1 Confiança nas arestas**: o schema v15 já tem `confidence`/`confidence_tier`, mas
+  `write.rs` grava sempre `EXTRACTED` (o `INFERRED` do `spring.rs` se perde). Gravar o tier pela
+  forma de resolução (`EXTRACTED`/`INFERRED`/`AMBIGUOUS`), expor nas ferramentas de travessia com
+  `path_confidence` (elo mais fraco) e filtro opcional `min_confidence`.
+- ⏳ **6.2 Nós de justificativa e decisões**: comentários `WHY:`/`NOTE:`/`HACK:`... e ADRs
+  (`docs/adr/NNNN-*.md`, citações `ADR-NNNN`/`RFC NNNN`) viram nós ligados ao código, com redação
+  de segredos; ferramenta `get_rationale` e seção no contexto de revisão. Desligado por padrão;
+  decisão de schema (kinds em `nodes` ou tabela `cg_*`) em aberto, ver item 5 de "Decisões em aberto".
+- ⏳ **6.3 `pr-conflicts`**: pares de PRs/branches que mexem no mesmo nó, no raio de impacto um do
+  outro, no mesmo flow ou na mesma comunidade. Offline por refs git; `--gh` opcional só na CLI.
+
 ---
 
 ## Decisões em aberto
@@ -544,6 +563,9 @@ Fica para depois (vários itens foram fechados na P1; ver a seção P1):
 3. ~~**Tiers com LSP**~~: decidido por padrão — manter `balanced`/`full`, com `fast` como padrão.
 4. ~~**Licença do fork**~~: decidido — `MIT OR Apache-2.0` em todos os crates; `LICENSE-MIT` e
    `LICENSE-APACHE` na raiz (copyright do upstream e do fork).
+5. **Schema dos nós de justificativa (Fase 6.2)**: kinds `Rationale`/`Decision` em `nodes`, com as
+   análises excluindo-os (recomendado), ou tabela `cg_rationale` só do Rust. Fechar antes de
+   codar a 6.2.
 
 ## Próximos passos (decididos em 2026-11-24)
 
@@ -675,3 +697,5 @@ empate difere da do CRG; `python_module_files` sem normalizar `.`.
    como gate manual antes da tag —, tap Homebrew, CI verde no runner e decisão de quem
    manda na versão/CHANGELOG; Windows compila) — o `refactor`/`apply_refactor` da Fase 5
    fechou (ver `STATUS.md`).
+9. Fase 6 (ideias do graphify), depois do P0: 6.1 confiança nas arestas → 6.3 `pr-conflicts` →
+   6.2 nós de justificativa e ADRs.
