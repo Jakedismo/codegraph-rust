@@ -168,7 +168,9 @@ coverage/
 
 # Gemini CLI and agent-related files
 .gemini/
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/rules/
 .ouroboros/
 .mao/
 ouroboros-*/

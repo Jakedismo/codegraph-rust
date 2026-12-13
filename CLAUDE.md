@@ -1,12 +1,42 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. It is the single instruction source for agents; `AGENTS.md` points here. Per-area rules live in `.claude/rules/` and load automatically when a matching file is read or edited: `schema.md` (SQLite store), `indexing.md` (indexer, parser, analyzers, daemon), `graph-tools.md` (tool schemas, executor, MCP server), `languages.md` (language support) and `tests.md`. Do not copy their content back here.
 
 ## What this is
 
-CodeGraph indexes a codebase into a SQLite knowledge graph (the code-review-graph v15 schema) (AST nodes, edges) and serves it to AI clients over MCP as 32 deterministic graph tools plus `build_or_update_graph`: lookup/search (`find_nodes_by_name`, `search_nodes`, `query_graph`, `list_graph_stats`), traversal (dependencies/reverse dependencies, `traverse_graph`, call chains, cycles, coupling), review (`get_impact_radius`, `detect_changes`, `get_review_context`, `get_minimal_context`, with CRG `risk_score`/`risk_signals`/`review_priorities` and optional churn), flows (`list_flows`, `get_flow`, `get_affected_flows`), communities (`list_communities`, `get_community`, `get_architecture_overview`), multi-repo (`list_repos`, `cross_repo_search`), docs (`generate_wiki`, `get_wiki_page`, `get_docs_section`) and insights (`get_hub_nodes`, `get_bridge_nodes`, `get_knowledge_gaps`, `get_surprising_connections`, `get_suggested_questions`, complexity hotspots, large functions). `codegraph tool list` is the authoritative list. No LLM or embedding provider is involved. It is a Rust workspace of 8 crates under `crates/`; the single shipped binary is `codegraph`, built from `crates/codegraph-mcp-server/src/bin/codegraph.rs`.
+CodeGraph indexes a codebase into a SQLite knowledge graph (the code-review-graph v15 schema) (AST nodes, edges) and serves it to AI clients over MCP as 32 deterministic graph tools plus `build_or_update_graph`: lookup/search (`find_nodes_by_name`, `search_nodes`, `query_graph`, `list_graph_stats`), traversal (dependencies/reverse dependencies, `traverse_graph`, call chains, cycles, coupling), review (`get_impact_radius`, `detect_changes`, `get_review_context`, `get_minimal_context`, with CRG `risk_score`/`risk_signals`/`review_priorities` and optional churn), flows (`list_flows`, `get_flow`, `get_affected_flows`), communities (`list_communities`, `get_community`, `get_architecture_overview`), multi-repo (`list_repos`, `cross_repo_search`), docs (`generate_wiki`, `get_wiki_page`, `get_docs_section`) and insights (`get_hub_nodes`, `get_bridge_nodes`, `get_knowledge_gaps`, `get_surprising_connections`, `get_suggested_questions`, complexity hotspots, large functions). `codegraph tool list` is the authoritative list. No LLM or embedding provider is involved. It is a Rust 2024 workspace (Rust 1.95 or newer) of 8 crates under `crates/`; the single shipped binary is `codegraph`, built from `crates/codegraph-mcp-server/src/bin/codegraph.rs`.
 
 This fork is being turned into a Rust version of code-review-graph. Phase 0 removed the LLM agent (`codegraph-mcp-rig`), embeddings/reranking (`codegraph-vector`) and the unused `codegraph-zerocopy`/`codegraph-concurrent` crates.
+
+## Non-negotiable rules
+
+If a request conflicts with one of these, stop and point out the conflict before editing.
+
+1. **No behavior change without a test** that fails before the change and passes after (see `.claude/rules/tests.md`).
+2. **No upward imports** between crates (see "Crate layering"). If there is no obvious place for new code, ask.
+3. **No opportunistic refactoring.** Outside the requested scope, propose it; do not do it.
+4. **No new dependency** (crate, tree-sitter grammar, CI action) without a one-sentence justification and confirmation. `deny.toml` is enforced in CI.
+5. **No edits without explicit confirmation to contract files:** `Cargo.toml` (workspace root), `deny.toml`, `clippy.toml`, `rustfmt.toml`, `release-plz.toml`, `action.yml`, `install.sh`, `.github/workflows/*` and `.claude/settings.json`. `schema_v15.sql` is never edited by hand.
+6. **No secrets in the diff:** no `.env`, API keys, tokens or database files (including `.codegraph/graph.db`), not even in tests or fixtures.
+
+`.claude/settings.json` backs these up: it denies force-push, reading `.env`/`.env.local`/`.env.*.local` and editing `schema_v15.sql`, and asks before pushing to `main` or editing the contract files. It is a safety net against mistakes, not a barrier: shell commands can still bypass it, and the rules above still apply.
+
+## Definition of Done
+
+Only say "done" when every applicable item is true. If one fails or was skipped, say which; do not round up to "done".
+
+- [ ] `cargo fmt --all -- --check` is clean.
+- [ ] `cargo test -p <crate>` passes for every crate touched (`cargo test --workspace` when more than two crates or a shared type changed). Report env-gated tests that skipped.
+- [ ] `cargo clippy` on the touched crates with `--all-targets --all-features -- -D warnings`. Strict workspace Clippy currently fails on existing `codegraph-core` diagnostics: report that, do not call a partial run lint-clean.
+- [ ] Code behind `#[cfg(feature = ...)]` was built with the features that enable it (`--all-features` and the default set).
+- [ ] Touched `sqlite_store/`: `cargo test -p codegraph-graph`.
+- [ ] Touched indexing: the checks in `.claude/rules/indexing.md`.
+- [ ] Added or renamed a graph tool: the five steps in `.claude/rules/graph-tools.md`.
+- [ ] Touched `.github/workflows/`: `scripts/ci/check-workflows.sh`. Touched `scripts/release/` or `install.sh`: the matching `scripts/**/test-*.sh`.
+- [ ] The new test fails with the implementation reverted.
+- [ ] No upward import, no new dependency or contract-file change without confirmation, no secret in the diff.
+- [ ] Docs updated where behavior changed (`CONTRIBUTING.md` has the "what to change where" map).
+- [ ] Report: what changed, why, and what was left out.
 
 ## Commands
 
@@ -32,6 +62,7 @@ cargo fmt --all                             # rustfmt.toml: max_width = 100
 cargo clippy --workspace --all-targets --all-features -- -D warnings   # what CI runs
 ```
 
+- Built binaries land under `$CARGO_TARGET_DIR` when it is set, not `./target/`.
 - `make lint` is effectively a no-op (clippy on `codegraph-core` only, with `-A clippy::all -A warnings`). Use the CI form above.
 - On macOS, `make build-llvm` / `make test-llvm` link with `lld` for faster builds (requires `ld64.lld` on PATH, e.g. `brew install llvm`).
 - Release profile is `lto = "fat"`, `codegen-units = 1`: release builds are slow. Use dev builds (or `--profile fast-dev`) while iterating.
@@ -104,26 +135,28 @@ Inference (embeddings and semantic resolution) has been removed; `InferencePolic
 5. Flush acknowledged writes, remove stale project-scoped records and revalidate final inputs. Persist the project ready marker last.
 6. `finalize` refreshes FTS and then runs the post-process (`crates/codegraph-graph/src/analysis/`): traces `flows`/`flow_memberships` and detects Leiden `communities` (`nodes.community_id`, `metadata.community_detector`), rebuilt from scratch each time. `--skip-flows` (level `minimal`) or `--skip-postprocess` (`none`) on `index`/`build`/`update`, or `CODEGRAPH_POSTPROCESS=full|minimal|none` (validated when the indexer starts), skip it and keep the old rows. A failing post-process only warns (`metadata.postprocess_level = failed`). `metadata.postprocess_level` records the last level; an unchanged-source `full` run still finalizes when it is not `full`. The opt-in git post-commit hook runs `update --skip-flows`, as CRG's does.
 
-The index tier controls analyzers and early extraction: `fast` (default; core AST edges), `balanced` (adds build context, LSP symbols, enrichment, module linking, docs), `full` (all analyzers/definitions/references). Enabled-feature inference defaults to synchronous independently of tier. `CODEGRAPH_ANALYZERS=0` disables analyzers; enabled LSP tiers require installed tools unless tool checks are explicitly relaxed or SCIP substitutes LSP. Rust preflight probes `rust-analyzer --version` from the target project before parsing to reject broken rustup shims; install its component with `rustup component add rust-analyzer` in that project. Language servers use the project as their working directory, retain a bounded stderr tail for errors, and replace stopped pooled sessions. Sessions pipeline/deduplicate requests with a 30-second request timeout and `CODEGRAPH_LSP_REQUESTS` outstanding-request limit (default 32). Symbol/definition reads retry only `ContentModified` (`-32801`), up to five times with fresh IDs and backoff within that same deadline. Changed document versions, cancellation, other errors and exhausted retries fail with method/file diagnostics; do not turn them into empty LSP results. Details: `docs/architecture/indexing-analyzers.md`, `docs/specifications/indexing_tiers.spec.md`.
+The index tier controls analyzers and early extraction: `fast` (default; core AST edges), `balanced` (adds build context, LSP symbols, enrichment, module linking, docs), `full` (all analyzers/definitions/references). Enabled-feature inference defaults to synchronous independently of tier. `CODEGRAPH_ANALYZERS=0` disables analyzers; enabled LSP tiers require installed tools unless tool checks are explicitly relaxed or SCIP substitutes LSP. Rust preflight probes `rust-analyzer --version` from the target project; install it with `rustup component add rust-analyzer` there. LSP sessions pipeline/deduplicate requests with a 30-second request timeout and a `CODEGRAPH_LSP_REQUESTS` outstanding-request limit (default 32). Details: `docs/architecture/indexing-analyzers.md`, `docs/specifications/indexing_tiers.spec.md`.
 
-Performance and correctness controls are documented in `docs/indexing-performance-work.md`; use `docs/indexing-benchmarks.md` for reproducible cold/warm/edit/rename/delete/doc/manifest/tier scenarios and same-model retrieval probes. Preserve compatible SHA node IDs, canonical cache fingerprints, source spans, ambiguity and completion barriers. Never silently change the selected model/backend or mix query/document tasks in caches. Reduced precision, candidate caps, alternate splitters and compiler imports stay opt-in until relevant quality measurements support adoption.
-
-Targeted offline checks include reconciliation/watch tests, `cargo test -p codegraph-graph --test sqlite_write_test --test sqlite_reconcile_test`, parser unit tests and the Python benchmark regressions. Strict workspace Clippy currently fails on existing `codegraph-core` diagnostics; do not describe non-strict targeted linting as a strict workspace pass. Debug synthetic measurements do not establish production speedups or live-model quality.
+Invariants (reconciliation, node identity, caches, bounds, LSP retry and failure handling) and the targeted offline checks are in `.claude/rules/indexing.md`.
 
 ### Flow 2: graph tools (MCP and CLI)
 
 `crates/codegraph-mcp-server/src/official_server.rs` exposes one rmcp `#[tool]` per graph tool, each with a typed parameter struct. The project store is opened lazily on the first call (`open_executor`) and shared through a `OnceCell`; every call goes through `GraphToolExecutor::execute` in `codegraph-mcp-tools`, which validates the tool name, caches results (LRU) and shortens long `content` fields. The executor queries `GraphQuery` (`crates/codegraph-graph/src/graph_query/`), an in-memory `petgraph` snapshot of the SQLite store that reloads when `PRAGMA data_version` changes.
 
-`codegraph tool run <name> --params '<json>'` (`tool_cli.rs`) runs the same path without an MCP transport; `codegraph tool list` prints the schemas and `codegraph tool instructions` the agent guidance from `src/prompts/cli_instructions.md`. Adding a tool needs: the schema in `graph_tool_schemas.rs`, a dispatch arm and `execute_*` method in `graph_tool_executor.rs`, and a `#[tool]` method in `official_server.rs` (the `every_graph_tool_is_exposed_over_mcp` test enforces the last step).
+`codegraph tool run <name> --params '<json>'` (`tool_cli.rs`) runs the same path without an MCP transport; `codegraph tool list` prints the schemas and `codegraph tool instructions` the agent guidance from `src/prompts/cli_instructions.md`. Adding a tool: `.claude/rules/graph-tools.md`.
 
 ### Schema
 
-`crates/codegraph-graph/src/sqlite_store/schema_v15.sql` is copied verbatim from a database created by code-review-graph v15; do not edit it by hand. `schema_cg.sql` holds the Rust-only `cg_*` tables. Opening a database with another `schema_version` is an error (no migrations are ported). Run `cargo test -p codegraph-graph` after touching either file. A new graph tool needs: a query in `graph_query/`, a schema + executor entry in `codegraph-mcp-tools`, and an MCP `#[tool]` in `official_server.rs`.
+`crates/codegraph-graph/src/sqlite_store/schema_v15.sql` is copied verbatim from a database created by code-review-graph v15; do not edit it by hand. `schema_cg.sql` holds the Rust-only `cg_*` tables. Opening a database with another `schema_version` is an error (no migrations are ported). Rules for this directory: `.claude/rules/schema.md`.
 
 ## Conventions
 
 - About half the source files start with two `// ABOUTME:` comment lines summarising the file's purpose (`# ABOUTME:` in shell scripts). Follow this on new files.
+- Style: `rustfmt.toml` (four spaces, 100 columns, Unix newlines). `snake_case` for modules/functions, `PascalCase` for types, `SCREAMING_SNAKE_CASE` for constants.
 - Analyzer output must be deterministic, scoped by `project_id`, and carry provenance metadata (analyzer name, confidence).
-- Adding a language touches three layers: the enum in `codegraph-core/src/types.rs`, grammar registration in `codegraph-parser/src/language.rs`, and an extractor in `codegraph-parser/src/languages/`; then update `docs/SUPPORTED_LANGUAGES.md`.
+- Adding a language: `.claude/rules/languages.md`.
+- Commits follow Conventional Commits (`fix(lsp): prevent premature process kill`); PR titles are semantic (checked by `semantic-pr.yml`) and use `.github/PULL_REQUEST_TEMPLATE.md`: motivation, linked issues, validation, performance impact, docs updated.
+- Configuration references are `.env.example` and `config/example.toml`; credentials stay in ignored local files.
+- `AGENTS.md` holds only a pointer to this file plus the `codegraph:begin`/`codegraph:end` block that `codegraph init` manages. Process changes go here, not there.
 - User-facing changes to configuration, providers, or tiers should update `docs/AI_PROVIDERS.md` / `docs/AGENT_PROMPT_TIERS.md`. `CONTRIBUTING.md` has the full "what to change where" map.
 - `rules-for-claude-code/codegraph_rule.md` is guidance for *consumers* of the CodeGraph MCP server, not for developing this repo.
