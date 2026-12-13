@@ -27,7 +27,8 @@ extração semântica de docs/PDF/mídia).
 - `schema_v15.sql` não é editado. Dado só do Rust vai para `cg_*` ou para `extra` (JSON).
 
 Ordem: 6.1 (o dado já existe pela metade), 6.3 (reusa `detect_changes`), 6.2 (o maior, tem uma
-decisão de schema).
+decisão de schema) e 6.4 (README novo e instalação fácil para Claude Code, Codex e OpenCode),
+que fecha a fase descrevendo o produto inteiro.
 
 ---
 
@@ -186,6 +187,74 @@ Comando `codegraph pr-conflicts`:
   altera (`impact`), A e C só dividem comunidade (`community`). Saída idêntica em duas execuções.
 - Ref inexistente: erro que nomeia o ref. Sem `gh`: modo offline continua funcionando.
 - Sem rede nos testes.
+
+---
+
+## 6.4 README novo e instalação fácil (Claude Code, Codex e OpenCode)
+
+Último item da fase: o README descreve o produto já com 6.1–6.3. A parte de OpenCode pode ser
+feita antes, se o uso pedir.
+
+### Estado atual (verificado em 2026-12-13)
+
+- `README.md` (222 linhas) é técnico: começa no "Install", fala muito do CRG e de releases que
+  ainda não existem; não explica o problema para quem chega de fora.
+- `codegraph init` cobre Claude Code e Codex (`--hooks claude|codex|both|none`, `--mcp`);
+  `project_init.rs` só conhece `Harness::Claude` e `Harness::Codex`.
+- OpenCode não é suportado (está em "Demais plataformas de instalação" no `STATUS.md`).
+
+### Tarefas — instalação
+
+1. **Um comando por agente.** `codegraph init . --agent claude|codex|opencode|all` (pode repetir,
+   ex.: `--agent claude --agent opencode`). `--hooks` continua aceito como apelido, para não
+   quebrar quem já usa. Sem flag, o menu interativo ganha a opção OpenCode.
+2. **OpenCode** (formato conferido na doc oficial em 2026-12-13; reconferir na versão instalada,
+   porque a doc mostra `mcp.servers.<nome>` e versões antigas usam `mcp.<nome>`):
+   - MCP em `opencode.json`/`opencode.jsonc` na raiz do projeto:
+     `{"type": "local", "command": ["codegraph", "start", "stdio"]}`, preservando o resto do
+     arquivo. Se for `.jsonc` com comentários e não der para reescrever sem perdê-los: não mexe,
+     imprime o trecho para colar e `doctor` avisa.
+   - Instruções: bloco marcado no `AGENTS.md` (o mesmo do Codex; não duplicar se os dois forem
+     escolhidos).
+   - Skills de revisão: ver se o OpenCode lê `.claude/skills/` ou precisa do array `skills` no
+     `opencode.json`; usar o caminho que ele já lê.
+   - Atualizar o grafo depois de edições: o OpenCode não tem hooks de shell como o Claude Code;
+     avaliar um plugin mínimo em `.opencode/plugin/` que roda `codegraph update`. Se não for
+     simples e estável, ficar só com o hook de git (`codegraph hooks git install`) e o
+     `start stdio --watch`.
+3. **`doctor` e `uninstall`** reconhecem o que foi instalado para OpenCode (verificação própria e
+   remoção só do bloco/entrada marcados).
+4. **Binário em um passo.** Depois do primeiro release: `curl -fsSL .../install.sh | sh` termina
+   imprimindo o próximo comando (`codegraph init .`). Até lá, o README diz claramente que é
+   `./install-codegraph.sh` a partir do código.
+5. Testes de integração no estilo de `project_init_integration`: init/uninstall/doctor para
+   OpenCode, com `opencode.json` existente, inexistente e `.jsonc` com comentários.
+
+### Tarefas — README
+
+Reescrever `README.md` (em inglês, como hoje), nesta ordem:
+
+1. **O que é, em 3 linhas**: grafo local do código para agentes de IA; responde "quem chama isso,
+   o que quebra se eu mudar" sem ler arquivos inteiros; um binário, sem LLM, sem servidor.
+2. **Por que usar**: números de tokens medidos (hoje: ~376 KB lendo arquivos vs ~4 KB com
+   `get_minimal_context`), atualizados no fechamento.
+3. **Instalação em 2 passos**: instalar o binário e rodar `codegraph init . --agent ...`, com um
+   bloco curto para cada agente (Claude Code, Codex, OpenCode) e o que cada um grava no projeto.
+4. **Primeiro uso**: 3–4 perguntas de exemplo que o agente passa a responder (impacto de uma
+   mudança, revisão de PR, conflitos entre PRs, por que este código é assim).
+5. **Como funciona**: indexação com tree-sitter → SQLite → ferramentas MCP/CLI; níveis de
+   confiança das arestas; atualização por hook.
+6. **Ferramentas**: a tabela atual, com as novas da Fase 6.
+7. **Configuração, armazenamento, linguagens**: versões curtas, com links para `docs/`.
+8. **Relação com o code-review-graph**: uma seção curta no fim (hoje o CRG aparece no topo).
+
+### Aceite
+
+- `codegraph init . --agent opencode` num projeto limpo deixa o OpenCode usando as ferramentas
+  (verificado abrindo o OpenCode e listando as ferramentas MCP), e `codegraph doctor .` passa.
+- `uninstall` volta o projeto ao estado anterior (diff vazio fora de `.codegraph/`).
+- Todo comando citado no README roda como está escrito (conferir um por um antes do commit).
+- Item "Demais plataformas de instalação" do `STATUS.md` atualizado: OpenCode sai da lista.
 
 ---
 

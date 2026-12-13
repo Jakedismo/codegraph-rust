@@ -41,7 +41,7 @@ cargo test --workspace
 | `set_data_dir`/`--data-dir` no `register` | registro aponta para diretório de dados escolhido | plano Fase 5 multi-repo | ⏳ |
 | Wiki multi-repo + tempo em release | wiki por `serve --multi-repo`; medir em `--release` | `docs/parity/wiki.md` (203 páginas idênticas, só debug: 5,7 s vs 0,93 s) | ⏳ |
 | Visualização | `--format svg`; leitura dirigida da vizinhança | `docs/parity/visualize.md`: payload ~110 MiB vs 46 MiB do CRG | ⏳ |
-| Demais plataformas de instalação | cursor, windsurf, zed, continue, opencode, gemini-cli, qwen, kiro, copilot; skills para Codex; instalação global | Fase 5 só cobre Claude Code/Codex por projeto | ⏳ sob demanda |
+| Demais plataformas de instalação | cursor, windsurf, zed, continue, opencode (vai na Fase 6.4), gemini-cli, qwen, kiro, copilot; skills para Codex; instalação global | Fase 5 só cobre Claude Code/Codex por projeto | ⏳ sob demanda |
 
 ## Paridade e qualidade
 
@@ -71,6 +71,7 @@ Plano: `docs/superpowers/plans/2026-12-13-fase6-ideias-do-graphify.md`.
 | 6.1 Confiança nas arestas | tier gravado pela forma de resolução (`EXTRACTED`/`INFERRED`/`AMBIGUOUS`) no `INSERT` e no `UPDATE`; `confidence_tier` e `path_confidence` nas ferramentas de travessia; `min_confidence` opcional; `check_p1.py` verde | `write.rs` grava `'EXTRACTED'` fixo; `spring.rs` já marca `INFERRED` e ele se perde | ⏳ primeiro da fase |
 | 6.3 `pr-conflicts` | pares de refs por nível (`node`, `impact`, `flow`, `community`), determinístico, offline; `--gh` opcional só na CLI; ferramenta `get_pr_conflicts` | não existe; `detect_changes` já mapeia linhas → nós | ⏳ segundo |
 | 6.2 Justificativas e ADRs | comentários `WHY:`/`NOTE:`... e ADRs como nós, com redação de segredos; `get_rationale`; desligado por padrão; análises excluem os kinds novos; `check_p1.py` verde ligado e desligado | não existe | ⏳ terceiro; decidir o schema antes (`PLANO.md`, Decisões em aberto, item 5) |
+| 6.4 README + instalação fácil | README reescrito (o que é, por que, instalar em 2 passos, primeiro uso, como funciona); `init --agent claude\|codex\|opencode\|all`; OpenCode com MCP em `opencode.json`, bloco no `AGENTS.md`, `doctor`/`uninstall`; todo comando do README conferido | README atual começa no "Install" e gira em torno do CRG; `project_init.rs` só tem `Claude`/`Codex` | ⏳ quarto, fecha a fase |
 
 ## Higiene documental e harness
 

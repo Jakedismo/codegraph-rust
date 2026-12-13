@@ -550,6 +550,10 @@ graphify em 2026-12-13. Três itens, sem LLM e sem rede no caminho MCP:
   decisão de schema (kinds em `nodes` ou tabela `cg_*`) em aberto, ver item 5 de "Decisões em aberto".
 - ⏳ **6.3 `pr-conflicts`**: pares de PRs/branches que mexem no mesmo nó, no raio de impacto um do
   outro, no mesmo flow ou na mesma comunidade. Offline por refs git; `--gh` opcional só na CLI.
+- ⏳ **6.4 README novo e instalação fácil**: README reescrito para quem chega de fora (o que é,
+  por que usar, instalar em 2 passos, primeiro uso, como funciona); `codegraph init --agent
+  claude|codex|opencode|all`, com suporte novo a OpenCode (`opencode.json` + `AGENTS.md`),
+  coberto por `doctor` e `uninstall`.
 
 ---
 
@@ -698,4 +702,5 @@ empate difere da do CRG; `python_module_files` sem normalizar `.`.
    manda na versão/CHANGELOG; Windows compila) — o `refactor`/`apply_refactor` da Fase 5
    fechou (ver `STATUS.md`).
 9. Fase 6 (ideias do graphify), depois do P0: 6.1 confiança nas arestas → 6.3 `pr-conflicts` →
-   6.2 nós de justificativa e ADRs.
+   6.2 nós de justificativa e ADRs → 6.4 README novo e instalação para Claude Code, Codex e
+   OpenCode.
